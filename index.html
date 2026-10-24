@@ -3152,6 +3152,16 @@ function renderTelaImportarLote(){
   document.getElementById("btnProcessarColado").addEventListener("click", processarTextoColadoLote);
   document.getElementById("btnImportarGoogle").addEventListener("click", iniciarImportarGoogleContatos);
 
+  document.getElementById("btnImportarExcel").addEventListener("click", iniciarImportarPlanilha);
+  document.getElementById("inputArquivoExcelLote").addEventListener("change", async (e) => {
+    const arquivo = e.target.files && e.target.files[0];
+    if(!arquivo) return;
+    await processarArquivoExcelLote(arquivo);
+    // Limpa a escolha, pra dar pra selecionar o mesmo arquivo de novo depois
+    const input = document.getElementById("inputArquivoExcelLote");
+    if(input) input.value = "";
+  });
+
   document.querySelectorAll(".preview-importacao-remover").forEach(btn => {
     btn.addEventListener("click", () => removerContatoDoLote(Number(btn.dataset.indice)));
   });
