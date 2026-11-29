@@ -4512,7 +4512,97 @@ async function salvarNovoContato(){
     renderNovoContato();
   }
 }
+/* ============================================================
+ * LOGIN
+ * ============================================================ */
+function limparCacheLocalDoApp(){
+  try{ localStorage.removeItem(CACHE_LOCAL_CHAVE); }catch(e){}
+}
 
+function removerBotaoSair(){
+  const botao = document.getElementById("btnSairApp");
+  if(botao) botao.remove();
+}
+
+function adicionarBotaoSair(){
+  removerBotaoSair();
+  const botao = document.createElement("button");
+  botao.id = "btnSairApp";
+  botao.textContent = "Sair";
+  botao.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:9999;background:#123832;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-size:12px;opacity:.85;";
+  botao.addEventListener("click", async () => {
+    if(!confirm("Deseja sair do aplicativo?")) return;
+    await supabaseClient.auth.signOut();
+    mostrarTelaLogin();
+  });
+  document.body.appendChild(botao);
+}
+
+function mostrarTelaLogin(){
+  limparCacheLocalDoApp();
+  estado.contatos = [];
+  removerBotaoSair();
+
+  document.getElementById("app").innerHTML = `
+    <div style="max-width:360px;margin:60px auto;padding:24px;">
+      <div style="display:flex;justify-content:center;margin-bottom:16px;">${LOGO_SVG}</div>
+      <h1 style="font-family:'Space Grotesk',sans-serif;font-size:22px;text-align:center;margin:0 0 20px;">MATRÍCULAS</h1>
+      <form id="formLogin">
+        <div class="detail-field">
+          <div class="k">E-mail</div>
+          <input type="email" id="loginEmail" required autocomplete="username">
+        </div>
+        <div class="detail-field">
+          <div class="k">Senha</div>
+          <input type="password" id="loginSenha" required autocomplete="current-password">
+        </div>
+        <p id="loginMensagem" style="color:#A23B2E;font-size:13px;min-height:18px;"></p>
+        <button class="btn primary" id="loginBotao" type="submit" style="width:100%;">Entrar</button>
+      </form>
+    </div>
+  `;
+
+  document.getElementById("formLogin").addEventListener("submit", fazerLogin);
+}
+
+async function fazerLogin(evento){
+  evento.preventDefault();
+  const botao = document.getElementById("loginBotao");
+  const mensagem = document.getElementById("loginMensagem");
+  botao.disabled = true;
+  mensagem.textContent = "";
+
+  const email = document.getElementById("loginEmail").value.trim();
+  const senha = document.getElementById("loginSenha").value;
+
+  const { error } = await supabaseClient.auth.signInWithPassword({ email: email, password: senha });
+
+  botao.disabled = false;
+  if(error){
+    mensagem.textContent = "E-mail ou senha inválidos.";
+    return;
+  }
+  entrarNoApp();
+}
+
+function entrarNoApp(){
+  adicionarBotaoSair();
+  iniciar();
+}
+
+async function iniciarComLogin(){
+  const { data } = await supabaseClient.auth.getSession();
+  if(data && data.session){
+    entrarNoApp();
+  } else {
+    mostrarTelaLogin();
+  }
+}
+
+// Se a sessão expirar ou sair em outra aba, volta para a tela de login
+supabaseClient.auth.onAuthStateChange((evento) => {
+  if(evento === "SIGNED_OUT") mostrarTelaLogin();
+});
 
 /* ============================================================
  * START
@@ -4526,13 +4616,10 @@ if(typeof SUPABASE_PUBLISHABLE_KEY === "undefined" || SUPABASE_PUBLISHABLE_KEY.i
     </div>
   `;
 } else {
-  iniciar();
-
-  if("serviceWorker" in navigator){
-    // registro simples, sem cache offline por enquanto — só ajuda o
-    // navegador a reconhecer o site como instalável
-  }
+  iniciarComLogin();
 }
 </script>
 </body>
 </html>
+
+
