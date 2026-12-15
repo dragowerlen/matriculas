@@ -912,6 +912,22 @@ function valoresParaFiltro(c, chave){
 
 /* Um contato passa nos filtros? (chaveExcluida = null pra checar tudo,
    ou o nome de um campo pra ignorá-lo — usado pro filtro em cascata) */
+/* Valores de um contato para um campo de filtro. Em "Indicado por",
+   um contato pode ter vários indicadores (após mesclar duplicados),
+   então ele conta em cada um deles. */
+function valoresParaFiltro(c, chave){
+  if(chave === "INDICADO_POR"){
+    const nomes = String(c.INDICADO_POR || "")
+      .split("\n")
+      .map(s => s.trim())
+      .filter(s => s !== "");
+    return nomes.length > 0 ? nomes : ["(em branco)"];
+  }
+  return [valorOuBranco(c[chave])];
+}
+
+/* Um contato passa nos filtros? (chaveExcluida = null pra checar tudo,
+   ou o nome de um campo pra ignorá-lo — usado pro filtro em cascata) */
 function passaNosFiltros(c, chaveExcluida){
   for(const campo of CAMPOS_FILTRO){
     if(campo.chave === chaveExcluida) continue;
