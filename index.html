@@ -422,10 +422,8 @@ const CAMPOS_FILTRO = [
   { chave: "STATUS_COMERCIAL", rotulo: "Status Comercial" },
   { chave: "STATUS_COMPORTAMENTAL", rotulo: "Status do Contato" },
   { chave: "STATUS_EXTRA", rotulo: "Status Extra" },
-  { chave: "PROFISSAO", rotulo: "Profissão" },
-  { chave: "INDICADO_POR", rotulo: "Indicado por" }
+  { chave: "PROFISSAO", rotulo: "Profissão" }
 ];
-
 
 /* Filtros de data — usam calendário nativo, dentro do mesmo painel de filtro */
 const CAMPOS_FILTRO_DATA = [
@@ -896,45 +894,12 @@ function contatosCombinados(){
    profissão, e as datas de registro) */
 const CAMPOS_BUSCA_TEXTO = ["NOME", "TELEFONE", "INDICADO_POR", "STATUS_COMERCIAL", "STATUS_COMPORTAMENTAL", "STATUS_EXTRA", "REFERIDOS", "FUSO", "PAIS", "REGIAO", "PROFISSAO", "REGISTRO_TELEFONE", "REGISTRO_STATUS_COMERCIAL", "REGISTRO_STATUS_COMPORTAMENTAL", "REGISTRO_STATUS_EXTRA"];
 
-/* Valores de um contato para um campo de filtro. Em "Indicado por",
-   um contato pode ter vários indicadores (após mesclar duplicados),
-   então ele conta em cada um deles. */
-function valoresParaFiltro(c, chave){
-  if(chave === "INDICADO_POR"){
-    const nomes = String(c.INDICADO_POR || "")
-      .split("\n")
-      .map(s => s.trim())
-      .filter(s => s !== "");
-    return nomes.length > 0 ? nomes : ["(em branco)"];
-  }
-  return [valorOuBranco(c[chave])];
-}
-
-/* Um contato passa nos filtros? (chaveExcluida = null pra checar tudo,
-   ou o nome de um campo pra ignorá-lo — usado pro filtro em cascata) */
-/* Valores de um contato para um campo de filtro. Em "Indicado por",
-   um contato pode ter vários indicadores (após mesclar duplicados),
-   então ele conta em cada um deles. */
-function valoresParaFiltro(c, chave){
-  if(chave === "INDICADO_POR"){
-    const nomes = String(c.INDICADO_POR || "")
-      .split("\n")
-      .map(s => s.trim())
-      .filter(s => s !== "");
-    return nomes.length > 0 ? nomes : ["(em branco)"];
-  }
-  return [valorOuBranco(c[chave])];
-}
-
-/* Um contato passa nos filtros? (chaveExcluida = null pra checar tudo,
-   ou o nome de um campo pra ignorá-lo — usado pro filtro em cascata) */
 function passaNosFiltros(c, chaveExcluida){
   for(const campo of CAMPOS_FILTRO){
     if(campo.chave === chaveExcluida) continue;
     const selecionados = estado.filtros[campo.chave];
     if(selecionados.size === 0) continue;
-    const valoresDoContato = valoresParaFiltro(c, campo.chave);
-    if(!valoresDoContato.some(v => selecionados.has(v))) return false;
+    if(!selecionados.has(valorOuBranco(c[campo.chave]))) return false;
   }
   for(const campo of CAMPOS_FILTRO_DATA){
     if(campo.chave === chaveExcluida) continue;
@@ -961,7 +926,6 @@ function passaNosFiltros(c, chaveExcluida){
   }
   return true;
 }
-
 
 /* A Busca é independente dos Filtros: quando há um termo de busca
    ativo, ela ignora TODOS os filtros (Referidos, Fuso, País, datas,
@@ -1235,9 +1199,8 @@ function opcoesDisponiveis(chave){
   for(let i = 0; i < total; i++){
     const c = lista[i];
     if(!passaNosFiltros(c, chave)) continue;
-    // Set: se o mesmo nome aparecer duas vezes no mesmo contato, conta uma vez só
-    const valores = new Set(valoresParaFiltro(c, chave));
-    valores.forEach(v => { contagem[v] = (contagem[v] || 0) + 1; });
+    const v = valorOuBranco(c[chave]);
+    contagem[v] = (contagem[v] || 0) + 1;
   }
 
   return contagem;
