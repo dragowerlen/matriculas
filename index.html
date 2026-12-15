@@ -1219,12 +1219,14 @@ function opcoesDisponiveis(chave){
   for(let i = 0; i < total; i++){
     const c = lista[i];
     if(!passaNosFiltros(c, chave)) continue;
-    const v = valorOuBranco(c[chave]);
-    contagem[v] = (contagem[v] || 0) + 1;
+    // Set: se o mesmo nome aparecer duas vezes no mesmo contato, conta uma vez só
+    const valores = new Set(valoresParaFiltro(c, chave));
+    valores.forEach(v => { contagem[v] = (contagem[v] || 0) + 1; });
   }
 
   return contagem;
 }
+
 
 /* ============================================================
  * BOOT — carrega contatos e opções em paralelo, uma vez só
